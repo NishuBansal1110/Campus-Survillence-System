@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Campus Surveillance System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="auth-body">
+  <div class="bg-grid-overlay"></div>
+
+  <div class="auth-shell">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="radar-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <circle cx="12" cy="11" r="2.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>CAMPUS SURVEILLANCE</h1>
+          <p>REAL-TIME OUTRAGE DETECTION CONSOLE</p>
+        </div>
+      </div>
+
+      <div class="db-pill {{ 'online' if db_status.connected else 'offline' }}" id="auth-db-pill">
+        <span class="db-dot"></span>
+        {% if db_status.connected %}
+          MongoDB Connected &middot; {{ 'Hosted' if db_status.connection_type == 'hosted' else 'Local' }} ({{ db_status.db_name }})
+        {% else %}
+          MongoDB Offline — Check MONGO_URI in .env ({{ db_status.uri }})
+        {% endif %}
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-form="login-form">Sign In</button>
+        <button type="button" class="auth-tab" data-form="register-form">Create Account</button>
+      </div>
+
+      <div class="auth-alert" id="auth-alert" role="alert"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form active" autocomplete="on">
+        <label class="auth-field">
+          <span>Username or Email</span>
+          <input type="text" class="text-input" id="login-username" name="username" placeholder="admin or operator@campus.local" required />
+        </label>
+        <label class="auth-field">
+          <span>Password</span>
+          <input type="password" class="text-input" id="login-password" name="password" placeholder="Enter your password" required />
+        </label>
+        <button type="submit" class="btn-tactical btn-primary auth-submit" id="login-submit">
+          Sign In to Dashboard
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form" autocomplete="on">
+        <label class="auth-field">
+          <span>Full Name</span>
+          <input type="text" class="text-input" id="reg-fullname" name="full_name" placeholder="Security Operator" />
+        </label>
+        <label class="auth-field">
+          <span>Username</span>
+          <input type="text" class="text-input" id="reg-username" name="username" placeholder="operator1" minlength="3" required />
+        </label>
+        <label class="auth-field">
+          <span>Email Address</span>
+          <input type="email" class="text-input" id="reg-email" name="email" placeholder="operator@campus.local" required />
+        </label>
+        <label class="auth-field">
+          <span>Password (min. 6 characters)</span>
+          <input type="password" class="text-input" id="reg-password" name="password" placeholder="Create a strong password" minlength="6" required />
+        </label>
+        <button type="submit" class="btn-tactical btn-primary auth-submit" id="reg-submit">
+          Create Operator Account
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        Authenticated via MongoDB &middot; Outrage snapshots saved as WebP
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.auth-tab');
+    const forms = document.querySelectorAll('.auth-form');
+    const alertBox = document.getElementById('auth-alert');
+
+    function showAlert(msg, type = 'error') {
+      alertBox.textContent = msg;
+      alertBox.className = 'auth-alert visible ' + type;
+    }
+
+    function clearAlert() {
+      alertBox.textContent = '';
+      alertBox.className = 'auth-alert';
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        clearAlert();
+        tabs.forEach(t => t.classList.remove('active'));
+        forms.forEach(f => f.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.form).classList.add('active');
+      });
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const btn = document.getElementById('login-submit');
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: document.getElementById('login-username').value.trim(),
+            password: document.getElementById('login-password').value,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          window.location.href = '/';
+          return;
+        }
+        showAlert(data.message || 'Invalid credentials');
+      } catch (err) {
+        showAlert('Unable to reach the server. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Dashboard';
+      }
+    });
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const btn = document.getElementById('reg-submit');
+      btn.disabled = true;
+      btn.textContent = 'Creating account...';
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: document.getElementById('reg-fullname').value.trim(),
+            username: document.getElementById('reg-username').value.trim(),
+            email: document.getElementById('reg-email').value.trim(),
+            password: document.getElementById('reg-password').value,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          window.location.href = '/';
+          return;
+        }
+        showAlert(data.message || 'Registration failed');
+      } catch (err) {
+        showAlert('Unable to reach the server. Please try again.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Create Operator Account';
+      }
+    });
+  </script>
+</body>
+</html>

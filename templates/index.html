@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Surveillance & Outrage Detection System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="bg-grid-overlay"></div>
+
+  <div class="dashboard-container">
+    <!-- Header -->
+    <header class="header-bar">
+      <div class="header-left">
+        <div class="radar-icon-wrap">
+          <div class="radar-pulse"></div>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <circle cx="12" cy="11" r="2.5"/>
+          </svg>
+        </div>
+        <div class="header-title">
+          <h1>CAMPUS SURVEILLANCE <span>COMMAND</span></h1>
+          <p>REAL-TIME CAMERA MONITORING &amp; OUTRAGE DETECTION</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="clock-display" id="hud-clock">00:00:00</div>
+        <div class="user-badge" title="{{ user.email if user else '' }}">
+          <span class="user-dot"></span>
+          <span>{{ user.username if user else 'operator' }}</span>
+          <span class="user-role">{{ (user.role if user else 'operator')|upper }}</span>
+        </div>
+        <button class="btn-tactical" id="btn-audio-toggle">SIREN: OFF</button>
+        <button class="btn-tactical" id="btn-manual-snapshot">SNAPSHOT</button>
+        <button class="btn-tactical" id="btn-toggle-stream">PAUSE</button>
+        <button class="btn-tactical btn-logout" id="btn-logout">LOGOUT</button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <main class="dashboard-grid">
+      <!-- Left Column: Threat Status, Performance & MongoDB/Camera Status -->
+      <aside class="column-left">
+        <!-- Threat Status Card -->
+        <div class="tactical-card threat-status-card" id="threat-card">
+          <div class="card-header">
+            <span class="card-title">Threat Assessment</span>
+            <span class="card-chip" id="camera-id-chip">CAM-01</span>
+          </div>
+          <div class="threat-banner">
+            <div class="threat-indicator-circle"></div>
+            <div class="threat-text">
+              <h3 id="threat-status-title">SECTOR SECURE</h3>
+              <p id="threat-status-subtitle">Live Campus Monitoring Active</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stream & AI Performance Metrics -->
+        <div class="tactical-card">
+          <div class="card-header">
+            <span class="card-title">Stream &amp; AI Metrics</span>
+            <span class="card-chip" id="stream-res-chip">960x540</span>
+          </div>
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <span class="metric-label">STREAM FPS</span>
+              <span class="metric-val" id="stat-stream-fps">0.0</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">AI FPS</span>
+              <span class="metric-val" id="stat-ai-fps">0.0</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">AI LATENCY</span>
+              <span class="metric-val" id="stat-latency">0 ms</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">FRAME SIZE</span>
+              <span class="metric-val" id="stat-frame-kb">0 KB</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">ACTIVE THREATS</span>
+              <span class="metric-val val-danger" id="stat-threats">0</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-label">LOGGED EVENTS</span>
+              <span class="metric-val val-amber" id="stat-incidents">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camera & MongoDB Storage Status -->
+        <div class="tactical-card">
+          <div class="card-header">
+            <span class="card-title">Camera &amp; MongoDB</span>
+            <span class="status-badge offline" id="db-status-badge">CHECKING</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-lbl">Runtime</span>
+            <span class="telemetry-data" id="stat-runtime">ONNX</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-lbl">Camera Source</span>
+            <span class="telemetry-data" id="cam-status-val">Connecting...</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-lbl">Zone</span>
+            <span class="telemetry-data truncate-val" id="cam-zone-val">Campus Main Gate</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-lbl">Database</span>
+            <span class="telemetry-data" id="db-name-val">campus_surveillance</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-lbl">Saved Images</span>
+            <span class="telemetry-data" id="db-images-val">0 WebP</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-lbl">WebP Storage</span>
+            <span class="telemetry-data" id="db-storage-val">0.0 KB</span>
+          </div>
+          <div class="telemetry-row">
+            <span class="telemetry-lbl">CPU Threads</span>
+            <span class="telemetry-data" id="stat-threads">-</span>
+          </div>
+        </div>
+
+        <!-- Pipeline Summary -->
+        <div class="tactical-card">
+          <div class="card-header">
+            <span class="card-title">Active Pipeline</span>
+            <span class="card-chip">OPTIMIZED</span>
+          </div>
+          <p class="pipeline-note">
+            Decoupled capture, single-encode MJPEG broadcaster, strided AI inference, and async MongoDB WebP snapshot writer.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center Column: Live Camera Stream & Detection Pills -->
+      <section class="center-column">
+        <div class="source-mode-bar" data-server-cam="{{ 'true' if server_camera_enabled else 'false' }}" id="source-mode-bar">
+          <button type="button" class="mode-btn {{ 'active' if not server_camera_enabled else '' }}" id="btn-mode-browser">
+            Browser Webcam (Cloud Free-Tier)
+          </button>
+          <button type="button" class="mode-btn {{ 'active' if server_camera_enabled else '' }}" id="btn-mode-server">
+            Server Webcam (Local MJPEG)
+          </button>
+        </div>
+
+        <div class="video-container">
+          <!-- Server MJPEG mode -->
+          <img
+            src="{{ url_for('video_feed') if server_camera_enabled else '' }}"
+            class="live-stream-img {{ 'hidden-el' if not server_camera_enabled else '' }}"
+            id="webcam-stream"
+            alt="Live Campus Camera Feed"
+            decoding="async"
+          />
+
+          <!-- Browser Webcam mode (for hosted free-tier servers with no physical webcam) -->
+          <div class="browser-cam-wrap {{ '' if not server_camera_enabled else 'hidden-el' }}" id="browser-cam-wrap">
+            <video id="browser-video" autoplay playsinline muted></video>
+            <canvas id="browser-overlay"></canvas>
+            <div class="browser-cam-prompt" id="browser-cam-prompt">
+              <p>Click <strong>Start Browser Webcam</strong> to run live detection using this device's camera.</p>
+              <button type="button" class="btn-tactical btn-primary" id="btn-start-browser-cam">Start Browser Webcam</button>
+            </div>
+          </div>
+
+          <div class="stream-paused-overlay" id="stream-paused-overlay">
+            <span>STREAM PAUSED</span>
+          </div>
+          <div class="stream-overlay-controls">
+            <label class="overlay-btn">
+              <input type="checkbox" id="check-hud" checked>
+              HUD
+            </label>
+            <label class="overlay-btn">
+              <input type="checkbox" id="check-boxes" checked>
+              BOXES
+            </label>
+            <label class="overlay-btn">
+              <input type="checkbox" id="check-yolo" checked>
+              YOLO
+            </label>
+          </div>
+        </div>
+
+        <div class="tactical-card detections-card">
+          <div class="detections-header">
+            <span class="card-title">Live In-View Detections</span>
+            <span class="model-tag" id="current-model-tag">Loading model...</span>
+          </div>
+          <div class="detections-pill-strip" id="detections-strip">
+            <span class="muted-mono">Initializing detection engine...</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: MongoDB Event Logs, Settings, Stream Optimization, Triggers -->
+      <aside class="column-right">
+        <div class="tactical-card right-panel-card">
+          <div class="tabs-header">
+            <button class="tab-btn active" data-target="tab-incidents">Events</button>
+            <button class="tab-btn" data-target="tab-settings">Settings</button>
+            <button class="tab-btn" data-target="tab-speed">Stream</button>
+            <button class="tab-btn" data-target="tab-classes">Triggers</button>
+          </div>
+
+          <!-- TAB 1: MongoDB Outrage Event Logs (WebP) -->
+          <div class="tab-pane active" id="tab-incidents">
+            <div class="incidents-toolbar">
+              <select class="select-input compact-select" id="filter-threat-level">
+                <option value="">All Levels</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="INFO">Manual / Info</option>
+              </select>
+              <button class="btn-tactical btn-xs" id="btn-clear-incidents">Clear DB</button>
+            </div>
+            <div class="incident-scroll-area" id="incidents-list">
+              <div class="empty-state">No outrage events recorded yet.</div>
+            </div>
+          </div>
+
+          <!-- TAB 2: Model & Camera Settings -->
+          <div class="tab-pane" id="tab-settings">
+            <div class="setting-item">
+              <div class="setting-label"><span>Active Model Weights</span></div>
+              <select class="select-input" id="select-model">
+                <option value="">Loading models...</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label"><span>Upload Model (.onnx / .pt)</span></div>
+              <input type="file" id="model-file-input" accept=".onnx,.pt" hidden />
+              <div class="dropzone" id="model-dropzone">
+                <p class="dropzone-title">Drop <code>best.onnx</code> or <code>best.pt</code> here</p>
+                <p class="dropzone-sub">or click to browse files</p>
+              </div>
+              <div id="model-upload-status" class="upload-status"></div>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label"><span>Webcam Device Index</span></div>
+              <select class="select-input" id="select-camera">
+                <option value="0" selected>Camera 0 (Default Laptop Webcam)</option>
+                <option value="1">Camera 1 (External / USB Camera)</option>
+                <option value="2">Camera 2</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label"><span>Camera Zone Label</span></div>
+              <div class="inline-input-row">
+                <input type="text" class="text-input" id="input-camera-zone" value="Campus Main Gate - Sector A" maxlength="60" />
+                <button class="btn-tactical btn-xs" id="btn-save-zone">Save</button>
+              </div>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>Confidence Threshold</span>
+                <span class="val-accent" id="conf-val">65%</span>
+              </div>
+              <input type="range" class="setting-slider" id="conf-slider" min="0.10" max="0.95" step="0.05" value="0.65">
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>NMS IoU Threshold</span>
+                <span class="val-accent" id="iou-val">45%</span>
+              </div>
+              <input type="range" class="setting-slider" id="iou-slider" min="0.10" max="0.90" step="0.05" value="0.45">
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span class="toggle-title">Crowd Gathering Alert</span>
+                <p class="toggle-sub">Trigger outrage if &ge; 3 persons cluster</p>
+              </div>
+              <input type="checkbox" id="check-crowd" checked class="toggle-check danger">
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <span class="toggle-title">Auto-Save WebP Events</span>
+                <p class="toggle-sub">Log outrage snapshots to MongoDB</p>
+              </div>
+              <input type="checkbox" id="check-autosnap" checked class="toggle-check">
+            </div>
+          </div>
+
+          <!-- TAB 3: Live Stream Optimization Controls -->
+          <div class="tab-pane" id="tab-speed">
+            <div class="setting-item">
+              <div class="setting-label"><span>Stream Resolution Width</span></div>
+              <select class="select-input" id="select-stream-width">
+                <option value="640">640 px (Fastest / Lowest Bandwidth)</option>
+                <option value="960" selected>960 px (Balanced)</option>
+                <option value="1280">1280 px (HD)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>Live JPEG Quality</span>
+                <span class="val-accent" id="jpeg-q-val">72%</span>
+              </div>
+              <input type="range" class="setting-slider" id="jpeg-q-slider" min="35" max="92" step="1" value="72">
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>Target Stream FPS</span>
+                <span class="val-accent" id="target-fps-val">25 FPS</span>
+              </div>
+              <input type="range" class="setting-slider" id="target-fps-slider" min="10" max="30" step="1" value="25">
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label"><span>YOLO Inference Size</span></div>
+              <select class="select-input" id="select-yolo-imgsz">
+                <option value="320">320 px (Fastest CPU)</option>
+                <option value="416" selected>416 px (Balanced Speed &amp; Accuracy)</option>
+                <option value="640">640 px (Highest Accuracy)</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>YOLO Frame Skip (stride)</span>
+                <span class="val-accent" id="yolo-skip-val">Every 2 frames</span>
+              </div>
+              <input type="range" class="setting-slider" id="yolo-skip-slider" min="1" max="6" step="1" value="2">
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span>MongoDB WebP Quality</span>
+                <span class="val-accent" id="webp-q-val">75%</span>
+              </div>
+              <input type="range" class="setting-slider" id="webp-q-slider" min="40" max="95" step="5" value="75">
+            </div>
+          </div>
+
+          <!-- TAB 4: Outrage Trigger Classes -->
+          <div class="tab-pane" id="tab-classes">
+            <p class="tab-helper">
+              Select labels from your model that should trigger an <strong class="text-danger">Outrage Alert</strong> when detected:
+            </p>
+            <div id="classes-toggle-list" class="classes-grid">
+              <span class="muted-mono">Loading model classes...</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Fullscreen WebP Snapshot Modal -->
+  <div class="modal" id="snapshot-modal">
+    <div class="modal-inner" id="modal-inner">
+      <button type="button" class="modal-close" id="modal-close" aria-label="Close preview">&times;</button>
+      <img id="modal-img" class="modal-content" src="" alt="Outrage Event WebP Snapshot" />
+      <div class="modal-meta" id="modal-meta"></div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

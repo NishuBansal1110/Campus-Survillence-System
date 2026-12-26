@@ -1,0 +1,20 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Heavy PyTorch weights (server uses slim .onnx models instead)
+*.pt
+models/*.pt
+
+# Caches, local snapshots, dev files
+__pycache__/
+*.py[cod]
+.ultralytics/
+Ultralytics/
+.git/
+static/snapshots/
+export_onnx.py
+test_detector.py
+run.bat
+README.md

@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: campus-surveillance
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: MONGO_DB_NAME
+        value: campus_surveillance
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SERVER_CAMERA_ENABLED
+        value: "false"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: WEBP_QUALITY
+        value: "75"
+      - key: WEBP_MAX_WIDTH
+        value: "640"

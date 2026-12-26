@@ -1,0 +1,12 @@
+# Environment & secrets
+.env
+
+# Python / caches
+__pycache__/
+*.py[cod]
+.ultralytics/
+Ultralytics/
+
+# Local snapshot fallback
+static/snapshots/*.jpg
+static/snapshots/*.webp
